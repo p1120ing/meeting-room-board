@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>app.js 測試 - 衝突檢查函式</title>
+<script src="app.js"></script>
+<style>
+  :root{
+    --bg:#faf9f7; --card:#fff; --ink:#1f2328; --muted:#6b7280; --line:#e5e2dc;
+    --accent:#c2410c; --ok:#15803d; --ok-soft:#f0fdf4; --err:#b91c1c; --err-soft:#fef2f2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif;line-height:1.6}
+  .wrap{max-width:860px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:22px;margin:0 0 6px}
+  .desc{color:var(--muted);font-size:13px;margin:0 0 20px}
+  #summary{font-size:16px;font-weight:700;padding:14px 18px;border-radius:8px;margin-bottom:20px;border:1px solid var(--line)}
+  #summary.pass{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+  #summary.fail{background:var(--err-soft);color:var(--err);border-color:var(--err)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;font-size:14px}
+  thead th{background:#f5f3ef}
+  tr.pass td.result{color:var(--ok);font-weight:700}
+  tr.fail td.result{color:var(--err);font-weight:700}
+  tr.fail{background:var(--err-soft)}
+  td.result{text-align:center;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>app.js 測試：衝突檢查函式 findBooking</h1>
+  <p class="desc">
+    針對 <code>findBooking(bookings, date, room, slot)</code> 進行測試。
+    findBooking 本身以「單一整點時段」為單位判斷是否已有預約；
+    以下的「前段重疊」「後段重疊」「完全包含」「緊鄰時段」等情境，
+    是以既有預約占用 10–12（即 slot 10、11 兩個整點時段）為基準，
+    再逐一檢查候選時段是否命中既有預約，藉此驗證邊界行為。
+  </p>
+  <div id="summary"></div>
+  <table>
+    <thead>
+      <tr><th>測試名稱</th><th>預期</th><th>實際</th><th>結果</th></tr>
+    </thead>
+    <tbody id="resultsBody"></tbody>
+  </table>
+</div>
+
+<script>
+  // 測試輔助函式：用 findBooking 逐一檢查候選時段陣列中是否有任一筆命中既有預約
+  // （僅用於本測試頁組出「時段範圍」情境，並未更動 app.js 的邏輯）
+  function hasConflict(bookings, date, room, slots) {
+    return slots.some(function (slot) {
+      return !!findBooking(bookings, date, room, slot);
+    });
+  }
+
+  var DATE = '2099-01-01';
+  var ROOM_A = '會議室A';
+  var ROOM_B = '會議室B';
+
+  // 既有預約：會議室A、DATE，占用 10-12（slot 10 與 11）
+  var bookings = [
+    { date: DATE, room: ROOM_A, slot: 10, topic: '既有預約' },
+    { date: DATE, room: ROOM_A, slot: 11, topic: '既有預約' }
+  ];
+
+  var tests = [
+    {
+      name: '一般情況：完全相同時段（同會議室、同日期、同時段）',
+      expected: true,
+      actual: !!findBooking(bookings, DATE, ROOM_A, 10)
+    },
+    {
+      name: '一般情況：完全錯開的時段（同會議室、同日期，時段不重疊）',
+      expected: false,
+      actual: !!findBooking(bookings, DATE, ROOM_A, 14)
+    },
+    {
+      name: '邊界情況：部分重疊－前段（候選 9-11 覆蓋既有 10-12 的前段）',
+      expected: true,
+      actual: hasConflict(bookings, DATE, ROOM_A, [9, 10])
+    },
+    {
+      name: '邊界情況：部分重疊－後段（候選 11-13 覆蓋既有 10-12 的後段）',
+      expected: true,
+      actual: hasConflict(bookings, DATE, ROOM_A, [11, 12])
+    },
+    {
+      name: '邊界情況：完全包含（候選 9-13 完全涵蓋既有 10-12）',
+      expected: true,
+      actual: hasConflict(bookings, DATE, ROOM_A, [9, 10, 11, 12])
+    },
+    {
+      name: '邊界情況：緊鄰時段（既有 10-12，候選 12-14，應允許）',
+      expected: false,
+      actual: hasConflict(bookings, DATE, ROOM_A, [12, 13])
+    },
+    {
+      name: '邊界情況：不同會議室同時段（應允許）',
+      expected: false,
+      actual: !!findBooking(bookings, DATE, ROOM_B, 10)
+    }
+  ];
+
+  var resultsBody = document.getElementById('resultsBody');
+  var summary = document.getElementById('summary');
+  var passCount = 0;
+
+  tests.forEach(function (t) {
+    var pass = t.actual === t.expected;
+    if (pass) passCount++;
+
+    var tr = document.createElement('tr');
+    tr.className = pass ? 'pass' : 'fail';
+
+    var tdName = document.createElement('td');
+    tdName.textContent = t.name;
+
+    var tdExpected = document.createElement('td');
+    tdExpected.textContent = t.expected ? '有衝突（阻擋）' : '無衝突（允許）';
+
+    var tdActual = document.createElement('td');
+    tdActual.textContent = t.actual ? '有衝突（阻擋）' : '無衝突（允許）';
+
+    var tdResult = document.createElement('td');
+    tdResult.className = 'result';
+    tdResult.textContent = pass ? '✅' : '❌';
+
+    tr.appendChild(tdName);
+    tr.appendChild(tdExpected);
+    tr.appendChild(tdActual);
+    tr.appendChild(tdResult);
+    resultsBody.appendChild(tr);
+  });
+
+  summary.className = passCount === tests.length ? 'pass' : 'fail';
+  summary.textContent = '通過 ' + passCount + ' 項／共 ' + tests.length + ' 項';
+</script>
+</body>
+</html>
