@@ -136,11 +136,37 @@
     return div.innerHTML;
   }
 
+  // 純視覺合併：僅將「同會議室、同日期、連續時段、且主題文字相同」的既有預約
+  // 併成一格＋一個取消鈕顯示，不新增任何跨時段建立預約的操作（每個時段仍是各自獨立的預約紀錄）。
+  function buildMergeInfo(bookings, room) {
+    var slotBookings = SLOTS.map(function (slot) {
+      return findBooking(bookings, currentDate, room, slot) || null;
+    });
+    var info = new Array(SLOTS.length).fill(null);
+    var i = 0;
+    while (i < slotBookings.length) {
+      if (!slotBookings[i]) { i++; continue; }
+      var j = i + 1;
+      while (j < slotBookings.length && slotBookings[j] && slotBookings[j].topic === slotBookings[i].topic) {
+        j++;
+      }
+      info[i] = { span: j - i, slots: SLOTS.slice(i, j), booking: slotBookings[i] };
+      for (var k = i + 1; k < j; k++) info[k] = 'skip';
+      i = j;
+    }
+    return info;
+  }
+
   function renderBoard() {
     var bookings = loadBookings();
     boardBody.innerHTML = '';
 
-    SLOTS.forEach(function (slot) {
+    var mergeInfoByRoom = {};
+    ROOMS.forEach(function (room) {
+      mergeInfoByRoom[room] = buildMergeInfo(bookings, room);
+    });
+
+    SLOTS.forEach(function (slot, slotIndex) {
       var tr = document.createElement('tr');
 
       var th = document.createElement('th');
@@ -148,16 +174,20 @@
       tr.appendChild(th);
 
       ROOMS.forEach(function (room) {
+        var info = mergeInfoByRoom[room][slotIndex];
+        if (info === 'skip') return; // 被上方合併儲存格的 rowspan 涵蓋，不重複產生格子
+
         var td = document.createElement('td');
-        var booking = findBooking(bookings, currentDate, room, slot);
-        if (booking) {
+        if (info) {
           td.className = 'booked';
-          td.innerHTML = '<span class="status">已預約</span><span class="topic">' + escapeHtml(booking.topic) + '</span>';
+          if (info.span > 1) td.rowSpan = info.span;
+          td.innerHTML = '<span class="status">已預約</span><span class="topic">' + escapeHtml(info.booking.topic) + '</span>';
           var cancelBtnEl = document.createElement('button');
           cancelBtnEl.type = 'button';
           cancelBtnEl.className = 'cancel-btn';
           cancelBtnEl.textContent = '取消';
-          cancelBtnEl.addEventListener('click', function () { cancelBooking(currentDate, room, slot); });
+          var slotsToCancel = info.slots;
+          cancelBtnEl.addEventListener('click', function () { cancelBooking(currentDate, room, slotsToCancel); });
           td.appendChild(cancelBtnEl);
         } else {
           td.className = 'available';
@@ -212,12 +242,15 @@
     renderBoard();
   }
 
-  function cancelBooking(date, room, slot) {
-    var ok = window.confirm('確定要取消「' + room + ' ' + slotLabel(slot) + '」的預約嗎？');
+  function cancelBooking(date, room, slots) {
+    var rangeLabel = slots.length > 1
+      ? slotLabel(slots[0]).split('-')[0] + '-' + slotLabel(slots[slots.length - 1]).split('-')[1]
+      : slotLabel(slots[0]);
+    var ok = window.confirm('確定要取消「' + room + ' ' + rangeLabel + '」的預約嗎？');
     if (!ok) return;
     var bookings = loadBookings();
     var next = bookings.filter(function (b) {
-      return !(b.date === date && b.room === room && b.slot === slot);
+      return !(b.date === date && b.room === room && slots.indexOf(b.slot) !== -1);
     });
     saveBookings(next);
     renderBoard();
