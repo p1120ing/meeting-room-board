@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab 8-3｜被 Claude 訪談</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf9f7; --card:#fff; --ink:#1f2328; --muted:#6b7280; --line:#e5e2dc;
+  --accent:#c2410c; --accent-soft:#fff4ed; --ok:#15803d; --ok-soft:#f0fdf4;
+  --warn:#b45309; --warn-soft:#fffbeb; --code:#f4f2ee;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
+  line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;margin:0 auto;padding:32px 20px 80px}
+.crumb{font-size:13px;color:var(--muted);letter-spacing:.05em;margin-bottom:8px}
+h1{font-size:30px;line-height:1.35;margin:0 0 14px;font-weight:800}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
+.tag{font-size:13px;padding:4px 11px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted)}
+.tag.hot{background:var(--accent-soft);border-color:#fcd9c4;color:var(--accent);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:20px 0}
+h2{font-size:19px;margin:34px 0 12px;font-weight:800;padding-left:12px;border-left:4px solid var(--accent)}
+h3{font-size:16px;margin:22px 0 8px;font-weight:700}
+p{margin:10px 0}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;
+  overflow-x:auto;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:13.5px;line-height:1.6;position:relative}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+pre code{background:none;padding:0;font-size:inherit}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:#f5f3ef;font-weight:700}
+blockquote{margin:14px 0;padding:12px 16px;background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+.check{background:var(--ok-soft);border:1px solid #bbf7d0;border-radius:12px;padding:18px 22px;margin:24px 0}
+.check h3{margin-top:0;color:var(--ok)}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer;font-size:15px}
+.check input{margin-top:6px;width:16px;height:16px;accent-color:var(--ok);flex-shrink:0}
+.check input:checked + span{color:var(--muted);text-decoration:line-through}
+.pain{background:var(--warn-soft);border:1px solid #fde68a;border-radius:12px;padding:18px 22px;margin:24px 0}
+.pain h3{margin-top:0;color:var(--warn)}
+.copy{position:absolute;top:8px;right:8px;font-size:12px;padding:3px 10px;border-radius:6px;
+  border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer}
+.copy:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:22px;border-top:1px solid var(--line)}
+.nav a{flex:1;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:10px;
+  padding:12px 16px;background:#fff;font-size:14px;transition:.15s}
+.nav a:hover{border-color:var(--accent);color:var(--accent)}
+.nav a.next{text-align:right}
+.nav .small{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+.map{font-size:12.5px;color:var(--muted);background:#fff;border:1px solid var(--line);
+  border-radius:10px;padding:10px 14px;margin-bottom:22px;overflow-x:auto;white-space:nowrap}
+.map b{color:var(--accent)}
+.art{background:#fcfbf9;border:1px dashed var(--line);border-radius:10px;padding:18px 22px;margin:18px 0;position:relative}
+.art h3{margin-top:0}
+@media print{body{background:#fff}.copy,.nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="map">1 一句話 → 2 找碴 → <b>3 被訪談</b> → 4 開工儀式 → 5 盯計畫 → 6 放行 → 7 點交 → 8 存證</div>
+<div class="crumb">第八章 Lab · 派它第一個正式案子：從一句需求到 MVP</div>
+<h1>Lab 3｜被 Claude 訪談</h1>
+<div class="meta">
+  <span class="tag">📊 對應投影片：第 5 張（讓 Claude 幫你訪談需求）</span>
+  <span class="tag hot">⏱️ 13 分鐘</span>
+  <span class="tag">🎯 你不寫 spec，你只回答問題</span>
+</div>
+
+<h2>步驟</h2>
+
+<h3>Step 1｜清空對話</h3>
+<p>回到 Claude Code，輸入：</p>
+<pre><code>/clear</code></pre>
+<p>（Lab 1 的腦補計畫還留在對話裡，白板擦乾淨再開始。）</p>
+
+<h3>Step 2｜先猜：如果是你，你會怎麼開口？　⏱️ 60 秒</h3>
+<p><b>先不要往下看。</b>下一步會給你一段標準訪談 Prompt——但在看到它之前，先在紙上寫下<b>你自己的版本</b>（2～3 行就好）：</p>
+<blockquote><p>你想要 Claude「用問問題的方式」幫你把需求釐清、最後整理成一份 spec。<br>
+這句交辦，你會怎麼寫？</p></blockquote>
+<p>不用寫得漂亮，寫你真實會打的那句話。寫完再往下。</p>
+
+<h3>Step 3｜貼上訪談 Prompt</h3>
+<pre><code>我想做一個會議室預約看板。請先不要寫任何程式。
+
+你扮演資深系統分析師，透過提問幫我釐清需求：
+- 一次只問一個問題
+- 問完必要的問題後（5～8 題內），把結論整理成 spec.md
+- spec.md 要包含：目標、使用者、功能清單（MVP）、非目標、技術限制、驗收標準</code></pre>
+
+<h3>Step 4｜對答案：圈出你漏掉的那幾句</h3>
+<p>拿你剛寫的 2～3 行，跟標準 Prompt 逐句比對。多數人會漏掉其中一、兩句——在紙上<b>把你沒寫到的圈起來</b>：</p>
+<table>
+<tr><th>標準 Prompt 裡的這句</th><th>少了它會發生什麼</th></tr>
+<tr><td>「請先不要寫任何程式」</td><td>它可能跳過訪談直接動工——Lab 1 的腦補重演</td></tr>
+<tr><td>「一次只問一個問題」</td><td>一口氣丟 8 題，你會漏答、亂答</td></tr>
+<tr><td>「把結論整理成 spec.md」＋六區塊清單</td><td>訪談完只得到一段聊天紀錄，沒有可交付的檔案</td></tr>
+</table>
+<p>圈出來的那幾句，就是你目前交辦習慣的盲點——<b>這一章結束前，它們要變成你的反射動作。</b></p>
+
+<h3>Step 5｜照這個方向回答</h3>
+<p>為了讓全班的 spec 收斂到同一個 MVP（第九、十章要共用），請照這個方向回答：</p>
+<table>
+<tr><th>被問到</th><th>建議回答</th></tr>
+<tr><td>要登入嗎？</td><td>不要，內部使用</td></tr>
+<tr><td>幾間會議室？</td><td>3 間就好</td></tr>
+<tr><td>時段怎麼切？</td><td>選起始與結束時間，都是整點（例如 10:00 到 12:00）</td></tr>
+<tr><td>同時段重複預約？</td><td>不行，要擋下並提示</td></tr>
+<tr><td>資料要保存嗎？</td><td>要，重新整理後還在（localStorage）</td></tr>
+<tr><td>要後端嗎？</td><td>不要，單一 HTML 檔</td></tr>
+</table>
+<p>・若它問到清單以外的問題，用「不要、越簡單越好」的方向回答<br>
+・若超過 10 題還在問，直接說：「請整理目前結論成 spec.md」</p>
+
+<h3>Step 6｜把「不要」收進非目標</h3>
+<p>訪談收尾時，跟它說：</p>
+<pre><code>把我回答「不要」的項目都整理進非目標，然後把結論寫入 spec.md</code></pre>
+
+<h3>Step 7｜確認 spec.md 已存檔</h3>
+<p>另開一個 PowerShell 視窗（不用退出 Claude）：</p>
+<pre><code>cd meeting-room-board
+type spec.md</code></pre>
+<p>（若顯示找不到資料夾：用檔案總管開到 <code>meeting-room-board</code>，在網址列輸入 <code>powershell</code> 按 Enter，就會在正確位置開出視窗。）</p>
+
+<h3>Step 8｜對照參考範例</h3>
+<p>跟下方的參考範例比對：文字不必一樣，但<b>六區塊的範圍要一致</b>。</p>
+<pre><code># 專案名稱：會議室預約看板
+
+## 目標（一句話）
+讓同仁在瀏覽器上預約會議室，避免時段衝突
+
+## 使用者是誰
+公司內部同仁，不需要帳號登入
+
+## 功能清單（MVP）
+- 選擇會議室（3 間）、日期、起始與結束時段（整點制）
+- 填寫預約人姓名後送出
+- 顯示當日所有預約
+- 時段衝突時拒絕預約並提示
+- 資料存 localStorage，重新整理不消失
+
+## 非目標（明確不做）
+- 不做登入與權限
+- 不做後端與資料庫
+- 不做多人即時同步
+- 不做 Email / 通知
+
+## 技術限制
+- 單一 HTML 檔案（HTML + CSS + JS 都在同一檔）
+- 不使用外部框架與函式庫
+- 介面與註解使用繁體中文
+
+## 驗收標準
+- 能成功建立一筆預約並顯示在列表
+- 相同會議室、重疊時段的預約會被擋下並提示
+- 重新整理頁面後，預約資料仍在</code></pre>
+
+<h3>Step 9｜拿出腦補清單核對</h3>
+<p>Lab 1 清單上的每一項，在 spec.md 裡找它的歸屬——應該落在功能清單、非目標或技術限制其中之一。</p>
+<blockquote><p><b>📦 這一關的產物（後面會一直用到）</b><br><code>spec.md</code>——Lab 4 要 commit 它、Lab 5 審計畫靠它、Lab 7 點交也靠它。</p></blockquote><div class="check"><h3>✅ 過關檢核</h3><label><input type="checkbox"><span>先猜的 2～3 行有寫在紙上，且至少圈出 1 句你漏掉的（3 句全中的，恭喜，你已經會交辦了）</span></label><label><input type="checkbox"><span><code>spec.md</code> 存在於專案資料夾（<code>type spec.md</code> 看得到內容）</span></label><label><input type="checkbox"><span>六區塊一塊不缺</span></label><label><input type="checkbox"><span>「非目標」至少 3 條</span></label><label><input type="checkbox"><span>拿出腦補清單逐項核對：每一項都能在 spec 裡找到歸屬（功能清單、非目標或技術限制其中之一）</span></label></div><div class="pain"><h3>😤 這一關留下的痛點</h3><p>spec 有了，但它只是資料夾裡孤零零的一個檔案：沒有版控——等一下 Claude 動工改壞了，你無法回到「還是好的」那個時間點；也沒有一份<b>每次開工都自動生效</b>的施工規矩。下一關把這些都立起來。</p></div>
+<div class="nav"><a href="Lab8_2.html"><span class="small">← 上一關</span>Lab 2｜幫爛 spec 找碴</a><a class="next" href="Lab8_4.html"><span class="small">下一關 →</span>Lab 4｜標準開工儀式</a></div>
+</div>
+<script>
+document.querySelectorAll('pre').forEach(function(pre){
+  var b=document.createElement('button');b.className='copy';b.textContent='複製';
+  b.onclick=function(){navigator.clipboard.writeText(pre.querySelector('code')?pre.querySelector('code').innerText:pre.innerText);
+    b.textContent='已複製 ✓';setTimeout(function(){b.textContent='複製'},1400);};
+  pre.appendChild(b);
+});
+</script>
+</body>
+</html>
