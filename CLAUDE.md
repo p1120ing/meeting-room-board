@@ -28,6 +28,6 @@
 
 以下規範適用於實作 `spec.md` 所描述的會議室預約看板（`meeting-room-board`）本體，與上面編輯 `Lab8_N.html` 教材頁面的規則分開：
 
-- 專案僅能有**單一 HTML 檔案**，檔名固定為 `index.html`；禁止拆分成多個 `.html`/`.css`/`.js` 檔案，也禁止引入 React、Vue 等外部前端框架或第三方套件（呼應 spec.md「技術限制」：no build step、雙擊即可開啟）。
+- 專案僅能有 `index.html`、`app.js`、`test.html` 三個檔案；禁止再拆分出其他 `.html`/`.css`/`.js` 檔案，也禁止引入 React、Vue 等外部前端框架或第三方套件（呼應 spec.md「技術限制」：no build step、雙擊即可開啟）。
 - 所有介面文字（按鈕、標籤、提示訊息等）與程式註解一律使用繁體中文。
 - 每次修改 `index.html` 後，用一句話向使用者說明這次改了什麼。

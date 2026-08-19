@@ -47,7 +47,7 @@
 - 不需要後端伺服器、API、資料庫。
 
 ## 技術限制
-- 純 HTML + CSS + JavaScript 單一檔案（或極少數檔案），無需建置工具（no build step）。
+- 純 HTML + CSS + JavaScript，僅限 `index.html` + `app.js` + `test.html` 三個檔案，禁止再拆分出其他檔案，無需建置工具（no build step）。
 - 不使用任何前端框架（React/Vue 等）與第三方套件，雙擊檔案即可在瀏覽器開啟使用。
 - 資料持久化僅透過 `localStorage`，不可有任何伺服器端邏輯或網路請求。
 - 需在主流桌面瀏覽器（Chrome/Edge）正常運作。
