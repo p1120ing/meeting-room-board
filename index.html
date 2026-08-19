@@ -26,6 +26,9 @@
   td.booked{background:var(--ok-soft)}
   td.booked .status{display:block;color:var(--ok);font-weight:700;font-size:12px}
   td.booked .topic{display:block;margin-top:2px}
+  td.booked .cancel-btn{display:block;margin:6px auto 0;padding:2px 10px;font-size:12px;
+    border:1px solid var(--err);color:var(--err);background:#fff;border-radius:4px;cursor:pointer}
+  td.booked .cancel-btn:hover{background:#fef2f2}
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:20px}
   .overlay.hidden{display:none}
   .modal{background:#fff;border-radius:10px;padding:24px;width:100%;max-width:360px}
@@ -150,6 +153,12 @@
         if (booking) {
           td.className = 'booked';
           td.innerHTML = '<span class="status">已預約</span><span class="topic">' + escapeHtml(booking.topic) + '</span>';
+          var cancelBtnEl = document.createElement('button');
+          cancelBtnEl.type = 'button';
+          cancelBtnEl.className = 'cancel-btn';
+          cancelBtnEl.textContent = '取消';
+          cancelBtnEl.addEventListener('click', function () { cancelBooking(currentDate, room, slot); });
+          td.appendChild(cancelBtnEl);
         } else {
           td.className = 'available';
           td.textContent = '可預約';
@@ -200,6 +209,17 @@
     bookings.push({ date: currentDate, room: room, slot: slot, topic: topic });
     saveBookings(bookings);
     closeModal();
+    renderBoard();
+  }
+
+  function cancelBooking(date, room, slot) {
+    var ok = window.confirm('確定要取消「' + room + ' ' + slotLabel(slot) + '」的預約嗎？');
+    if (!ok) return;
+    var bookings = loadBookings();
+    var next = bookings.filter(function (b) {
+      return !(b.date === date && b.room === room && b.slot === slot);
+    });
+    saveBookings(next);
     renderBoard();
   }
 
