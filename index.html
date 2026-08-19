@@ -17,6 +17,8 @@
   .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:18px}
   .toolbar label{font-size:14px;color:var(--muted)}
   .toolbar input[type=date]{font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:6px}
+  .toolbar button{font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+  .toolbar button:hover{background:#f5f3ef}
   table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
   th,td{border:1px solid var(--line);padding:10px;text-align:center;font-size:14px}
   thead th{background:#f5f3ef}
@@ -48,6 +50,7 @@
   <div class="toolbar">
     <label for="dateInput">查看日期</label>
     <input type="date" id="dateInput">
+    <button type="button" id="exportBtn">匯出 CSV</button>
   </div>
   <table>
     <thead>
@@ -117,6 +120,7 @@
   var modalError = document.getElementById('modalError');
   var cancelBtn = document.getElementById('cancelBtn');
   var confirmBtn = document.getElementById('confirmBtn');
+  var exportBtn = document.getElementById('exportBtn');
 
   dateInput.min = todayStr();
   dateInput.value = currentDate;
@@ -256,7 +260,43 @@
     renderBoard();
   }
 
+  function csvField(value) {
+    var str = String(value);
+    if (/[",\n]/.test(str)) {
+      str = '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+  }
+
+  function exportCsv() {
+    var bookings = loadBookings();
+    var rows = [['日期', '時段', '會議室', '主題／事由']];
+    SLOTS.forEach(function (slot) {
+      ROOMS.forEach(function (room) {
+        var booking = findBooking(bookings, currentDate, room, slot);
+        if (booking) {
+          rows.push([currentDate, slotLabel(slot), room, booking.topic]);
+        }
+      });
+    });
+
+    var csvContent = rows.map(function (row) {
+      return row.map(csvField).join(',');
+    }).join('\r\n');
+
+    var blob = new Blob(['﻿' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '會議室預約-' + currentDate + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
   cancelBtn.addEventListener('click', closeModal);
+  exportBtn.addEventListener('click', exportCsv);
   confirmBtn.addEventListener('click', confirmBooking);
 
   overlay.addEventListener('click', function (e) {
