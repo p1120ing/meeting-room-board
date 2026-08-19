@@ -1,28 +1,28 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+本檔案提供指引給 Claude Code（claude.ai/code）在此儲存庫中工作時參考。
 
-## What this repository is
+## 這個儲存庫是什麼
 
-This is **not an application** — it is a set of 8 static, self-contained HTML worksheet pages (`Lab8_1.html` … `Lab8_8.html`) that make up a classroom lab ("第八章 Lab"). Each page walks a student through one step of a larger exercise: using the Claude Code CLI to turn a one-line request ("幫我做一個會議室預約系統") into a working MVP, while learning to write/critique specs, run plan mode, and review Claude's output.
+這**不是一個應用程式**——而是一組 8 個獨立、自包含的 HTML 教材頁面（`Lab8_1.html` … `Lab8_8.html`），組成一堂課堂實作課（「第八章 Lab」）。每一頁帶學生走過一個關卡，練習用 Claude Code CLI 把一句話需求（「幫我做一個會議室預約系統」）逐步變成一個可用的 MVP，過程中學會寫／挑錯規格書、使用 plan 模式、審查 Claude 的產出。
 
-`spec.md` is the **target requirements spec for the exercise app** the students build during the lab (a single-user meeting-room booking board — 3 rooms × 9 fixed hourly slots/day, localStorage only, no backend, no frameworks, single/few-file HTML+CSS+JS). It is not a spec for anything in this repo itself — the actual `meeting-room-board` project it describes is created by students in a separate folder during Lab 1 (see `Lab8_1.html` Step 1) and is not part of this repository.
+`spec.md` 是這堂課練習用的 App**目標需求規格書**（一個單一使用者的會議室預約看板——3 間會議室 × 每天 9 個固定整點時段、僅用 localStorage、無後端、無框架、單一或極少數檔案的 HTML+CSS+JS）。它不是這個儲存庫本身的規格——`spec.md` 描述的 `meeting-room-board` 專案，是學生在 Lab 1 時另外建立在別的資料夾裡（見 `Lab8_1.html` 的 Step 1），並不屬於這個儲存庫。
 
-There is no build step, package manager, linter, or test suite in this repo. There is nothing to `npm install`, build, lint, or run — each `Lab8_N.html` file is opened directly in a browser.
+這個儲存庫沒有建置流程、套件管理工具、linter 或測試套件。沒有任何東西需要 `npm install`、build、lint 或執行——每個 `Lab8_N.html` 檔案都是直接用瀏覽器開啟。
 
-## Structure and conventions
+## 結構與慣例
 
-- Each `Lab8_N.html` is fully self-contained: inline `<style>` and inline `<script>` in every file, no shared CSS/JS assets between pages. Editing shared visual style (colors, card layout, checklist behavior, copy-button script) means repeating the edit across all 8 files.
-- Pages link to each other only via the `.nav` footer (`← 上一關` / `下一關 →` prev/next links) and share a step tracker bar (`.map`, e.g. `1 一句話 → 2 找碴 → ...`) — keep both in sync across files if reordering/renaming steps.
-- Content is Traditional Chinese (zh-Hant). Keep new content in the same language and tone (a "闖關" / lab-stage tutorial voice: 過關檢核 checklists, 痛點 pain-point callouts, 產物 deliverable callouts).
-- Recurring content blocks per page, identified by CSS class, are reused consistently: `.card` (general content), `.check` (✅ 過關檢核 pass/fail checklist), `.pain` (😤 痛點 pain point called out at the end of a lab), `.art` (dashed-border artifact/output box), `blockquote` (📦 deliverable callout).
-- A shared settings table appears in Lab 1 (`Lab8_1.html`) under "🔧 全章共用設定（八關都適用）" describing conventions used across all 8 labs: the CLI environment (Claude Code CLI in PowerShell), the shared project folder name (`meeting-room-board`), permission mode expectations per lab (default vs. plan mode), and session lifecycle across labs (when to `/clear`, when to `/exit`). Changes to the overall lab flow should stay consistent with this table.
+- 每個 `Lab8_N.html` 都是完全自包含的：每個檔案都有各自的 inline `<style>` 與 inline `<script>`，頁面之間沒有共用的 CSS/JS 資源。修改共用的視覺樣式（顏色、卡片版面、檢核清單行為、複製按鈕的 script）代表要在全部 8 個檔案裡重複做同樣的修改。
+- 頁面之間只透過頁尾的 `.nav`（「← 上一關」／「下一關 →」上下關連結）互相串連，並共用一條關卡進度列（`.map`，例如「1 一句話 → 2 找碴 → …」）——若調整關卡順序或名稱，要同步更新這兩處。
+- 內容一律使用繁體中文（zh-Hant）。新增內容時請維持同樣的語言與語氣（「闖關」式的課程口吻：過關檢核清單、痛點提示、產物提示）。
+- 每頁重複出現、以 CSS class 標示的內容區塊，用法要保持一致：`.card`（一般內容）、`.check`（✅ 過關檢核清單）、`.pain`（😤 痛點，關卡結尾的提示）、`.art`（虛線框的產物／輸出區塊）、`blockquote`（📦 產物提示）。
+- Lab 1（`Lab8_1.html`）裡有一張共用設定表，標題為「🔧 全章共用設定（八關都適用）」，說明貫穿全部 8 關的慣例：CLI 環境（在 PowerShell 執行 Claude Code CLI）、共用的專案資料夾名稱（`meeting-room-board`）、各關的權限模式預期（預設模式 vs. plan 模式）、跨關卡的 session 生命週期（何時要 `/clear`、何時要 `/exit`）。調整整體課程流程時，要與這張表保持一致。
 
-## Editing these files
+## 編輯這些檔案時
 
-- Treat each `Lab8_N.html` as a standalone document — verify changes by opening the file directly in a browser (no dev server needed).
-- When changing shared UI/behavior (e.g. the copy-button script at the bottom of each file, or `.check`/`.pain`/`.nav` styling), apply the change to all 8 files, not just one, unless the task is explicitly about a single lab step.
-- `spec.md` describes the app students build as the lab's exercise output — only edit it when the task is about changing the requirements of that exercise, not the lab worksheets themselves.
+- 把每個 `Lab8_N.html` 當成獨立文件——直接用瀏覽器開啟檔案來驗證修改結果（不需要 dev server）。
+- 修改共用的 UI／行為時（例如每個檔案底部的複製按鈕 script，或 `.check`／`.pain`／`.nav` 的樣式），除非任務明確只針對單一關卡，否則要套用到全部 8 個檔案，而不是只改一個。
+- `spec.md` 描述的是學生要交付的練習成果 App——只有在任務是要更動該練習需求時才編輯它，不要拿它當作教材頁面本身的規格。
 
 ## 開發規範（依 spec.md 建置會議室預約看板）
 

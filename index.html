@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>會議室預約看板</title>
+<style>
+  :root{
+    --bg:#faf9f7; --card:#fff; --ink:#1f2328; --muted:#6b7280; --line:#e5e2dc;
+    --accent:#c2410c; --ok:#15803d; --ok-soft:#f0fdf4; --err:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif;line-height:1.6}
+  .wrap{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:24px;margin:0 0 20px}
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+  .toolbar label{font-size:14px;color:var(--muted)}
+  .toolbar input[type=date]{font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:6px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  th,td{border:1px solid var(--line);padding:10px;text-align:center;font-size:14px}
+  thead th{background:#f5f3ef}
+  tbody th{background:#f5f3ef;white-space:nowrap;font-weight:600}
+  td.available{color:var(--muted);cursor:pointer}
+  td.available:hover{background:#fff4ed;color:var(--accent)}
+  td.booked{background:var(--ok-soft)}
+  td.booked .status{display:block;color:var(--ok);font-weight:700;font-size:12px}
+  td.booked .topic{display:block;margin-top:2px}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:20px}
+  .overlay.hidden{display:none}
+  .modal{background:#fff;border-radius:10px;padding:24px;width:100%;max-width:360px}
+  .modal h2{margin:0 0 8px;font-size:18px}
+  .modal p#modalInfo{margin:0 0 14px;color:var(--muted);font-size:14px}
+  .modal input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px}
+  .error{color:var(--err);font-size:13px;margin:8px 0 0}
+  .error.hidden{display:none}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+  .modal-actions button{padding:8px 16px;border-radius:6px;font-size:14px;cursor:pointer;border:1px solid var(--line);background:#fff}
+  #confirmBtn{background:var(--accent);border-color:var(--accent);color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>會議室預約看板</h1>
+  <div class="toolbar">
+    <label for="dateInput">查看日期</label>
+    <input type="date" id="dateInput">
+  </div>
+  <table>
+    <thead>
+      <tr><th>時段</th><th>會議室A</th><th>會議室B</th><th>會議室C</th></tr>
+    </thead>
+    <tbody id="boardBody"></tbody>
+  </table>
+</div>
+
+<div id="overlay" class="overlay hidden">
+  <div class="modal">
+    <h2>建立預約</h2>
+    <p id="modalInfo"></p>
+    <input type="text" id="topicInput" placeholder="請輸入會議主題／事由" maxlength="50">
+    <p id="modalError" class="error hidden"></p>
+    <div class="modal-actions">
+      <button type="button" id="cancelBtn">取消</button>
+      <button type="button" id="confirmBtn">確認預約</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var ROOMS = ['會議室A', '會議室B', '會議室C'];
+  // 以起始小時 9~17 代表 09-10 ... 17-18 共 9 個固定整點時段
+  var SLOTS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
+  var STORAGE_KEY = 'meetingRoomBookings';
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function slotLabel(startHour) {
+    return pad2(startHour) + ':00-' + pad2(startHour + 1) + ':00';
+  }
+
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function loadBookings() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveBookings(bookings) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+  }
+
+  function findBooking(bookings, date, room, slot) {
+    return bookings.find(function (b) {
+      return b.date === date && b.room === room && b.slot === slot;
+    });
+  }
+
+  var currentDate = todayStr();
+  var pendingCell = null;
+
+  var dateInput = document.getElementById('dateInput');
+  var boardBody = document.getElementById('boardBody');
+  var overlay = document.getElementById('overlay');
+  var modalInfo = document.getElementById('modalInfo');
+  var topicInput = document.getElementById('topicInput');
+  var modalError = document.getElementById('modalError');
+  var cancelBtn = document.getElementById('cancelBtn');
+  var confirmBtn = document.getElementById('confirmBtn');
+
+  dateInput.min = todayStr();
+  dateInput.value = currentDate;
+
+  dateInput.addEventListener('change', function () {
+    // YYYY-MM-DD 格式可直接以字串比較日期先後，擋掉手動輸入的過去日期
+    if (dateInput.value < todayStr()) {
+      dateInput.value = todayStr();
+    }
+    currentDate = dateInput.value;
+    renderBoard();
+  });
+
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function renderBoard() {
+    var bookings = loadBookings();
+    boardBody.innerHTML = '';
+
+    SLOTS.forEach(function (slot) {
+      var tr = document.createElement('tr');
+
+      var th = document.createElement('th');
+      th.textContent = slotLabel(slot);
+      tr.appendChild(th);
+
+      ROOMS.forEach(function (room) {
+        var td = document.createElement('td');
+        var booking = findBooking(bookings, currentDate, room, slot);
+        if (booking) {
+          td.className = 'booked';
+          td.innerHTML = '<span class="status">已預約</span><span class="topic">' + escapeHtml(booking.topic) + '</span>';
+        } else {
+          td.className = 'available';
+          td.textContent = '可預約';
+          td.addEventListener('click', function () { openModal(room, slot); });
+        }
+        tr.appendChild(td);
+      });
+
+      boardBody.appendChild(tr);
+    });
+  }
+
+  function openModal(room, slot) {
+    pendingCell = { room: room, slot: slot };
+    modalInfo.textContent = currentDate + '｜' + room + '｜' + slotLabel(slot);
+    topicInput.value = '';
+    modalError.classList.add('hidden');
+    modalError.textContent = '';
+    overlay.classList.remove('hidden');
+    topicInput.focus();
+  }
+
+  function closeModal() {
+    overlay.classList.add('hidden');
+    pendingCell = null;
+  }
+
+  function confirmBooking() {
+    if (!pendingCell) return;
+    var topic = topicInput.value.trim();
+    if (!topic) {
+      modalError.textContent = '請輸入會議主題／事由';
+      modalError.classList.remove('hidden');
+      return;
+    }
+
+    var bookings = loadBookings();
+    var room = pendingCell.room;
+    var slot = pendingCell.slot;
+
+    if (findBooking(bookings, currentDate, room, slot)) {
+      modalError.textContent = '此時段已被預約，請重新選擇';
+      modalError.classList.remove('hidden');
+      renderBoard(); // 重新渲染，避免格子仍停留在過期的「可預約」狀態
+      return;
+    }
+
+    bookings.push({ date: currentDate, room: room, slot: slot, topic: topic });
+    saveBookings(bookings);
+    closeModal();
+    renderBoard();
+  }
+
+  cancelBtn.addEventListener('click', closeModal);
+  confirmBtn.addEventListener('click', confirmBooking);
+
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) closeModal();
+  });
+
+  topicInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') confirmBooking();
+    if (e.key === 'Escape') closeModal();
+  });
+
+  renderBoard();
+</script>
+</body>
+</html>
